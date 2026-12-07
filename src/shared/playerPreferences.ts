@@ -12,6 +12,9 @@ export interface PlayerPreferences {
 
 export const PREFERENCES_KEY = 'aivideo-player.preferences.v1'
 
+/** 底栏与设置共用的可选播放速度 */
+export const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2] as const
+
 export function normalizePreferences(value: unknown): PlayerPreferences {
   const p = value && typeof value === 'object' ? value as Partial<PlayerPreferences> : {}
   const number = (v: unknown, fallback: number, min: number, max: number): number =>

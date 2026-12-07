@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, toRefs, watch } from 'vue'
 import type { SubtitleSegment } from '@shared/types'
+import { PLAYBACK_RATES } from '@shared/playerPreferences'
 import SubtitleOverlay from './SubtitleOverlay.vue'
 import AppIcon from './AppIcon.vue'
 import { playerPreferences } from '../lib/preferences'
@@ -46,6 +47,7 @@ const controlsVisible = ref(false)
 const osd = ref<string | null>(null)
 const minimalBarVisible = ref(false)
 const brightnessOpen = ref(false)
+const speedOpen = ref(false)
 const cursorHidden = ref(false)
 
 let hideTimer: ReturnType<typeof setTimeout> | null = null
@@ -155,7 +157,18 @@ function clearCursorHideTimer(): void {
 
 function onFullscreenChange(): void {
   clearCursorHideTimer()
-  cursorHidden.value = document.fullscreenElement === playerEl.value
+  const fullscreen = document.fullscreenElement === playerEl.value
+  cursorHidden.value = fullscreen
+  if (fullscreen) {
+    // 进入全屏先收起底栏和弹出面板，鼠标移动时再唤出
+    brightnessOpen.value = false
+    speedOpen.value = false
+    controlsVisible.value = false
+    if (hideTimer) {
+      clearTimeout(hideTimer)
+      hideTimer = null
+    }
+  }
 }
 
 // 单击画面 = 播放/暂停；双击 = 全屏（用延时区分单击和双击）
@@ -204,11 +217,31 @@ function showOsd(text: string): void {
   }, 1500)
 }
 
+function toggleSpeedPanel(): void {
+  speedOpen.value = !speedOpen.value
+  if (speedOpen.value) {
+    brightnessOpen.value = false
+    controlsVisible.value = true
+    if (hideTimer) {
+      clearTimeout(hideTimer)
+      hideTimer = null
+    }
+  }
+}
+
+function setPlaybackRate(rate: number): void {
+  speedOpen.value = false
+  playbackRate.value = rate
+  showOsd(`播放速度 ${rate}×`)
+  pokeControls()
+}
+
 function pokeControls(): void {
   controlsVisible.value = true
   if (hideTimer) clearTimeout(hideTimer)
   hideTimer = setTimeout(() => {
-    if (!props.settingsOpen) controlsVisible.value = false
+    // 设置面板或底栏弹出菜单还开着时不要隐藏
+    if (!props.settingsOpen && !brightnessOpen.value && !speedOpen.value) controlsVisible.value = false
   }, 2600)
 }
 
@@ -238,6 +271,8 @@ function onPlayerMouseMove(): void {
 function onPlayerMouseLeave(): void {
   clearCursorHideTimer()
   cursorHidden.value = document.fullscreenElement === playerEl.value
+  brightnessOpen.value = false
+  speedOpen.value = false
   controlsVisible.value = false
   minimalBarVisible.value = false
 }
@@ -295,8 +330,11 @@ const progress = computed(() => (duration.value > 0 ? (currentTime.value / durat
 // 音量/亮度滑块填充百分比（用于画出与播放进度一致的细进度条）
 const volumeFill = computed(() => `${(volume.value * 100).toFixed(0)}%`)
 const brightnessFill = computed(() => `${((brightness.value - 0.4) / 1.2 * 100).toFixed(0)}%`)
-function closeBrightness(event: PointerEvent): void {
-  if (event.target instanceof Element && !event.target.closest('.brightness-control')) brightnessOpen.value = false
+/** 点击底栏弹出菜单以外的区域时收起菜单 */
+function closePopovers(event: PointerEvent): void {
+  if (!(event.target instanceof Element)) return
+  if (!event.target.closest('.brightness-control')) brightnessOpen.value = false
+  if (!event.target.closest('.speed-control')) speedOpen.value = false
 }
 function fmtTime(s: number): string {
   if (!isFinite(s) || s < 0) s = 0
@@ -360,12 +398,12 @@ function onKeydown(e: KeyboardEvent): void {
 
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
-  window.addEventListener('pointerdown', closeBrightness)
+  window.addEventListener('pointerdown', closePopovers)
   document.addEventListener('fullscreenchange', onFullscreenChange)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
-  window.removeEventListener('pointerdown', closeBrightness)
+  window.removeEventListener('pointerdown', closePopovers)
   document.removeEventListener('fullscreenchange', onFullscreenChange)
   clearCursorHideTimer()
   if (hideTimer) clearTimeout(hideTimer)
@@ -419,7 +457,7 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- IINA 底部控制栏 -->
-    <div v-show="!minimal" class="control-bar" :class="{ visible: audioOnly || controlsVisible || brightnessOpen }">
+    <div v-show="!minimal" class="control-bar" :class="{ visible: audioOnly || controlsVisible || brightnessOpen || speedOpen }">
       <button class="icon-btn" :disabled="!hasPrevious" title="上一个（P）" aria-label="上一个" @click="emit('previous')">⏮</button>
       <button class="icon-btn play" title="播放 / 暂停（空格）" @click="togglePlay">
         {{ isPlaying ? '⏸' : '▶' }}
@@ -463,6 +501,31 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="player-actions">
+        <div class="speed-control">
+          <button
+            class="icon-btn speed-btn"
+            :title="`播放速度（当前 ${playbackRate}×）`"
+            aria-label="播放速度"
+            :aria-expanded="speedOpen"
+            aria-controls="speed-panel"
+            @click="toggleSpeedPanel"
+          >
+            {{ playbackRate }}×
+          </button>
+          <div v-if="speedOpen" id="speed-panel" class="speed-panel" role="menu" aria-label="播放速度">
+            <button
+              v-for="r in PLAYBACK_RATES"
+              :key="r"
+              class="speed-item"
+              :class="{ active: r === playbackRate }"
+              role="menuitemradio"
+              :aria-checked="r === playbackRate"
+              @click="setPlaybackRate(r)"
+            >
+              {{ r }}×
+            </button>
+          </div>
+        </div>
         <div class="brightness-control" @keydown.esc.stop="brightnessOpen = false">
           <button class="icon-btn icon-lg" title="亮度" aria-label="亮度" :aria-expanded="brightnessOpen" aria-controls="brightness-panel" @click="brightnessOpen = !brightnessOpen"><AppIcon name="brightness" /></button>
           <div v-if="brightnessOpen" id="brightness-panel" class="brightness-panel">
@@ -560,8 +623,7 @@ onBeforeUnmount(() => {
   background: linear-gradient(to top, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0));
 }
 .top-bar.visible,
-.control-bar.visible,
-.control-bar:focus-within {
+.control-bar.visible {
   opacity: 1;
 }
 .title {
@@ -605,6 +667,48 @@ onBeforeUnmount(() => {
   .control-bar { gap: 6px; }
 }
 .player-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.speed-control { position: relative; }
+.speed-btn {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #ddd;
+  min-width: 46px;
+  padding: 6px 8px;
+}
+.speed-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid #ffffff20;
+  border-radius: 10px;
+  background: #171a21;
+  box-shadow: 0 8px 28px #0008;
+  z-index: 2;
+}
+.speed-item {
+  border: 1px solid transparent;
+  background: #1f2330;
+  color: #ccc;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.speed-item:hover {
+  background: #2a2f3d;
+  color: #fff;
+}
+.speed-item.active {
+  border-color: var(--accent);
+  background: rgba(79, 140, 255, 0.18);
+  color: #fff;
+}
 .brightness-control { position: relative; }
 .brightness-panel {
   position: absolute;

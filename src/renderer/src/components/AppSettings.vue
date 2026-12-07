@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { CLOSE_ACTION_OPTIONS, type CloseAction } from '@shared/appSettings'
+import { PLAYBACK_RATES } from '@shared/playerPreferences'
 import { playerPreferences as prefs } from '../lib/preferences'
 import AppIcon from './AppIcon.vue'
 
@@ -74,7 +75,7 @@ onMounted(() => {
       <template v-if="tab === 'playback'">
         <section>
           <h3>播放偏好</h3>
-          <label>播放速度<select v-model.number="prefs.playbackRate" aria-label="播放速度"><option v-for="r in [0.5, 0.75, 1, 1.25, 1.5, 2]" :key="r" :value="r">{{ r }}×</option></select></label>
+          <label>播放速度<select v-model.number="prefs.playbackRate" aria-label="播放速度"><option v-for="r in PLAYBACK_RATES" :key="r" :value="r">{{ r }}×</option></select></label>
           <label>自动播放下一个<input v-model="prefs.autoNext" type="checkbox" aria-label="自动播放下一个" /></label>
           <label>播放列表按名称排序<input :checked="sortByName" type="checkbox" @change="emit('update:sortByName', ($event.target as HTMLInputElement).checked)" /></label>
           <label>专注观影<button @click="emit('toggleMinimal')">进入精简模式</button></label>

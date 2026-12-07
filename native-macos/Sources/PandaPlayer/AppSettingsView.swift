@@ -48,6 +48,7 @@ struct AppSettingsView: View {
             settingRow("原声语言") {
                 Picker("原声语言", selection: $ai.language) {
                     Text("自动检测").tag("auto"); Text("日语").tag("ja"); Text("英语").tag("en"); Text("中文").tag("zh")
+                    Text("法语").tag("fr"); Text("意大利语").tag("it")
                 }.labelsHidden().frame(width: 230)
             }
             if ai.mode == .stream { Toggle("从当前播放位置开始识别", isOn: $ai.fromCurrentPosition).toggleStyle(.switch).controlSize(.mini) }

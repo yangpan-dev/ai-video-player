@@ -1,6 +1,6 @@
 cask "ai-video-player" do
-  version "0.3.4"
-  sha256 "0c8ddabe0e06b55635a75e338634b6321467455f69718527e0e71a7d4c20fb53"
+  version "0.3.6"
+  sha256 "5b16266d4c97fae00870455d109aacbeb2b3922555382aaf181a1219f45f41b8"
 
   url "https://github.com/yangpan-dev/ai-video-player/releases/download/v#{version}/PandaPlayer-#{version}-arm64-mac.zip"
   name "熊猫播放器"

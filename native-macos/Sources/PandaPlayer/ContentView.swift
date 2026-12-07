@@ -35,16 +35,13 @@ struct ContentView: View {
                             RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.accent, style: StrokeStyle(lineWidth: 2, dash: [8])).padding(12)
                                 .overlay(Label("松开以添加", systemImage: "arrow.down.doc").font(.title3).padding(22).background(Palette.panel, in: RoundedRectangle(cornerRadius: 14)))
                         }
-                        if store.fullscreenLayout || store.minimalMode {
-                            transport.opacity(store.controlsVisible || store.brightnessVisible ? 1 : 0)
-                                .allowsHitTesting(store.controlsVisible || store.brightnessVisible)
-                                .accessibilityHidden(!store.controlsVisible && !store.brightnessVisible)
-                        }
+                        transport.opacity(store.chromeVisible ? 1 : 0)
+                            .allowsHitTesting(store.chromeVisible)
+                            .accessibilityHidden(!store.chromeVisible)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
                     .onDrop(of: [.fileURL], isTargeted: $store.dropTargeted, perform: drop)
-                    if !store.fullscreenLayout && !store.minimalMode { transport }
                     if !store.fullscreenLayout && !store.minimalMode { AIStatusBar(store: store, ai: store.ai) }
                 }.frame(minWidth: 440)
             }
@@ -175,11 +172,9 @@ struct ContentView: View {
                 }.buttonStyle(.plain).help("播放或暂停（空格）")
                 iconButton("forward.end.fill", help: "下一个媒体文件") { store.adjacent(1) }
                 Spacer(minLength: 8)
-                Menu {
-                    ForEach([0.5, 0.75, 1, 1.25, 1.5, 2.0], id: \.self) { speed in Button("\(speed.formatted())×") { store.speed = speed } }
-                } label: { Text("\(store.speed.formatted())×").font(.system(size: 11, weight: .medium, design: .monospaced)) }.menuStyle(.borderlessButton).fixedSize().help("播放速度")
+                SpeedControl(store: store)
                 SubtitleQuickMenu(store: store, ai: store.ai)
-                iconButton("sun.max", help: "亮度") { store.brightnessVisible.toggle() }
+                iconButton("sun.max", help: "亮度") { store.speedVisible = false; store.brightnessVisible.toggle() }
                     .popover(isPresented: $store.brightnessVisible, arrowEdge: .bottom) {
                         VStack(spacing: 14) {
                             HStack { Text("亮度"); Spacer(); Text(String(format: "%+.0f", store.picture.brightness)).foregroundStyle(Palette.muted).monospacedDigit() }

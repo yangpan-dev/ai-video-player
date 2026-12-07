@@ -19,7 +19,7 @@ const emit = defineEmits<{
   (e: 'downloadLlm'): void
 }>()
 
-const LANG_LABEL: Record<string, string> = { ja: '日语', en: '英语', auto: '自动' }
+const LANG_LABEL: Record<string, string> = { ja: '日语', en: '英语', fr: '法语', it: '意大利语', zh: '中文', ko: '韩语', auto: '自动' }
 </script>
 
 <template>

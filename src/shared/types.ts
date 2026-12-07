@@ -142,5 +142,7 @@ export const NLLB_LANG: Record<string, string> = {
   ja: 'jpn_Jpan',
   en: 'eng_Latn',
   zh: 'zho_Hans',
-  ko: 'kor_Hang'
+  ko: 'kor_Hang',
+  fr: 'fra_Latn',
+  it: 'ita_Latn'
 }

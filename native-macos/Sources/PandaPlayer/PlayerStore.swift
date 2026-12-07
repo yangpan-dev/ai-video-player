@@ -32,7 +32,7 @@ final class PlayerStore: ObservableObject {
     @Published var position: Double = 0
     @Published var duration: Double = 0
     @Published var volume: Double = 75 { didSet { engine?.set("volume", "\(volume.clamped(to: 0...100))"); defaults.set(volume, forKey: "volume") } }
-    @Published var speed: Double = 1 { didSet { engine?.set("speed", "\(speed)") } }
+    @Published var speed: Double = 1 { didSet { engine?.set("speed", "\(speed)"); defaults.set(speed, forKey: "speed") } }
     @Published var muted = false { didSet { engine?.set("mute", muted ? "yes" : "no") } }
     @Published var settingsVisible = false
     @Published var settingsSection: SettingsSection = .subtitles
@@ -40,6 +40,7 @@ final class PlayerStore: ObservableObject {
     @Published var sidebarVisible = true
     @Published var minimalMode = false
     @Published var brightnessVisible = false
+    @Published var speedVisible = false
     @Published var compareOriginal = false { didSet { applyPicture() } }
     @Published var preset: PicturePreset = .balanced
     @Published var picture = PicturePreset.balanced.settings { didSet { schedulePicture() } }
@@ -71,6 +72,10 @@ final class PlayerStore: ObservableObject {
     weak var window: NSWindow?
     let renderStatistics = VideoRenderStatistics()
     var renderedFrameCount: Int { renderStatistics.snapshot.frames }
+    /// 底栏是否显示：控制栏本身，或亮度 / 倍速面板还开着
+    var chromeVisible: Bool { controlsVisible || brightnessVisible || speedVisible }
+    /// 面板或设置打开期间不自动隐藏底栏
+    var chromePinned: Bool { settingsVisible || brightnessVisible || speedVisible }
     var rendererCreationCount: Int { renderStatistics.snapshot.creations }
     private(set) var engine: MPVEngine?
     private var timer: Timer?
@@ -98,6 +103,7 @@ final class PlayerStore: ObservableObject {
             playlist = saved.playlist; recent = saved.recent; progress = saved.progress
         }
         if defaults.object(forKey: "volume") != nil { volume = defaults.double(forKey: "volume").clamped(to: 0...100) }
+        if defaults.object(forKey: "speed") != nil { speed = defaults.double(forKey: "speed").clamped(to: 0.25...3) }
         if defaults.object(forKey: "autoNext") != nil { autoNext = defaults.bool(forKey: "autoNext") }
         if let data = defaults.data(forKey: "picture"), let value = try? JSONDecoder().decode(PictureSettings.self, from: data) { picture = value }
         if let value = defaults.string(forKey: "preset"), let selected = PicturePreset(rawValue: value) { preset = selected }
@@ -310,7 +316,8 @@ final class PlayerStore: ObservableObject {
         transaction.disablesAnimations = true
         withTransaction(transaction) {
             if fullscreenLayout != fullscreen { fullscreenLayout = fullscreen }
-            if !controlsVisible { controlsVisible = true }
+            // 进入全屏先收起底栏，鼠标移动再唤出；退出全屏回到窗口时先显示
+            controlsVisible = !fullscreen
         }
         if let content = window?.contentView {
             content.needsLayout = true

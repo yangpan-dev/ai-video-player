@@ -103,17 +103,28 @@ final class MPVVideoView: NSOpenGLView {
         tracking = NSTrackingArea(rect: .zero, options: [.activeInKeyWindow, .mouseMoved, .mouseEnteredAndExited, .inVisibleRect], owner: self)
         addTrackingArea(tracking!); super.updateTrackingAreas()
     }
-    override func mouseMoved(with event: NSEvent) {
-        revealCursor(); cursorWork?.cancel(); if store?.controlsVisible == false { store?.controlsVisible = true }
-        guard store?.isFullscreen == true || store?.minimalMode == true, store?.isPlaying == true else { return }
-        let work = DispatchWorkItem { [weak self] in
-            guard let self, self.store?.isFullscreen == true || self.store?.minimalMode == true, self.window?.isKeyWindow == true else { return }
-            NSCursor.hide(); self.cursorHidden = true
-            self.store?.controlsVisible = false
-        }
-        cursorWork = work; DispatchQueue.main.asyncAfter(deadline: .now() + 2.5, execute: work)
+    override func mouseMoved(with event: NSEvent) { revealCursor(); showControls() }
+    override func mouseEntered(with event: NSEvent) { revealCursor(); showControls() }
+    override func mouseExited(with event: NSEvent) {
+        cursorWork?.cancel(); revealCursor()
+        // 鼠标离开播放区立即收起底栏，与全屏时的闲置隐藏保持一致。
+        guard let store, !store.chromePinned else { return }
+        store.controlsVisible = false
     }
-    override func mouseExited(with event: NSEvent) { cursorWork?.cancel(); revealCursor() }
+    /// 鼠标移动或进入播放区时唤出底栏，空闲 2.6 秒后收起；
+    /// 全屏 / 精简模式下同时隐藏光标。亮度、倍速面板或设置打开期间不隐藏。
+    private func showControls() {
+        guard let store else { return }
+        cursorWork?.cancel()
+        if !store.controlsVisible { store.controlsVisible = true }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, let store = self.store, self.window?.isKeyWindow == true, !store.chromePinned else { return }
+            if store.isFullscreen || store.minimalMode { NSCursor.hide(); self.cursorHidden = true }
+            store.controlsVisible = false
+        }
+        cursorWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.6, execute: work)
+    }
     private func revealCursor() { if cursorHidden { NSCursor.unhide(); cursorHidden = false } }
     deinit {
         renderer?.shutdown()
