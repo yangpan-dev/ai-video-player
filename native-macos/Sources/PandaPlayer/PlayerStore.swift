@@ -65,6 +65,10 @@ final class PlayerStore: ObservableObject {
     @Published private(set) var fullscreenLayout = false
     private(set) var fullscreenTransitioning = false
     @Published var controlsVisible = true
+    /// 鼠标停在底栏上（看进度时间、点按钮）时保持底栏与时间气泡可见
+    @Published var chromeHovered = false
+    /// 进度条悬停状态（单独观察对象，鼠标移动只重绘进度条本身）
+    let seekHover = SeekHover()
     @Published var search = ""
     @Published var selectedSection = "playlist"
     @Published var isScrubbing = false
@@ -74,8 +78,8 @@ final class PlayerStore: ObservableObject {
     var renderedFrameCount: Int { renderStatistics.snapshot.frames }
     /// 底栏是否显示：控制栏本身，或亮度 / 倍速面板还开着
     var chromeVisible: Bool { controlsVisible || brightnessVisible || speedVisible }
-    /// 面板或设置打开期间不自动隐藏底栏
-    var chromePinned: Bool { settingsVisible || brightnessVisible || speedVisible }
+    /// 面板、设置或鼠标悬停底栏期间不自动隐藏底栏
+    var chromePinned: Bool { settingsVisible || brightnessVisible || speedVisible || chromeHovered }
     var rendererCreationCount: Int { renderStatistics.snapshot.creations }
     private(set) var engine: MPVEngine?
     private var timer: Timer?

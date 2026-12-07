@@ -155,10 +155,7 @@ struct ContentView: View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
                 Text(PlaybackTime.label(store.position)).frame(minWidth: 40, alignment: .leading)
-                Slider(value: $store.position, in: 0...max(store.duration, 1), onEditingChanged: { editing in
-                    store.isScrubbing = editing
-                    if !editing { store.seek(store.position) }
-                }).controlSize(.mini).disabled(store.current == nil)
+                ProgressBar(store: store, hover: store.seekHover)
                 Text(PlaybackTime.label(store.duration)).foregroundStyle(Palette.muted).frame(minWidth: 40, alignment: .trailing)
             }.font(.system(size: 10, weight: .medium, design: .monospaced))
             HStack(spacing: 12) {
@@ -186,6 +183,8 @@ struct ContentView: View {
                 iconButton("arrow.up.left.and.arrow.down.right", help: "全屏（F）") { store.toggleFullscreen() }
             }
         }.padding(.horizontal, 22).padding(.top, 13).padding(.bottom, 16).background(Palette.panel.opacity(0.4))
+            // 鼠标停在底栏上看时间或操作按钮时，别让底栏自己收起来
+            .onHover { store.chromeHovered = $0 }
     }
     private var audioPlayback: some View {
         VStack(spacing: 18) {

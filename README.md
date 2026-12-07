@@ -16,12 +16,12 @@ macOS 原生播放器现已建立独立工程：[熊猫播放器原生版（Swif
 
 ## 📦 下载安装（已打包程序，无需编译）
 
-底栏倍速与法语 / 意大利语更新：[GitHub Releases v0.3.6](https://github.com/yangpan-dev/ai-video-player/releases/tag/v0.3.6)，更新说明见 [v0.3.6](releases/v0.3.6.md)。两版 macOS 安装包均已更新到 0.3.6；Windows 安装包本轮未重编，仍为 v0.3.4。
+进度条悬停时间更新：[GitHub Releases v0.3.7](https://github.com/yangpan-dev/ai-video-player/releases/tag/v0.3.7)，更新说明见 [v0.3.7](releases/v0.3.7.md)。两版 macOS 安装包均已更新到 0.3.7；Windows 安装包本轮未重编，仍为 v0.3.4。
 
 | 版本 | 安装包 |
 | --- | --- |
-| macOS 原生版（Apple Silicon，macOS 26+） | [DMG](https://github.com/yangpan-dev/ai-video-player/releases/download/v0.3.6/PandaPlayer-0.3.6-arm64-mac.dmg) · [ZIP](https://github.com/yangpan-dev/ai-video-player/releases/download/v0.3.6/PandaPlayer-0.3.6-arm64-mac.zip) |
-| macOS Vue / Electron 版（Apple Silicon，完整 AI 引擎需 macOS 26+） | [DMG](https://github.com/yangpan-dev/ai-video-player/releases/download/v0.3.6/PandaPlayer-Electron-0.3.6-arm64.dmg) |
+| macOS 原生版（Apple Silicon，macOS 26+） | [DMG](https://github.com/yangpan-dev/ai-video-player/releases/download/v0.3.7/PandaPlayer-0.3.7-arm64-mac.dmg) · [ZIP](https://github.com/yangpan-dev/ai-video-player/releases/download/v0.3.7/PandaPlayer-0.3.7-arm64-mac.zip) |
+| macOS Vue / Electron 版（Apple Silicon，完整 AI 引擎需 macOS 26+） | [DMG](https://github.com/yangpan-dev/ai-video-player/releases/download/v0.3.7/PandaPlayer-Electron-0.3.7-arm64.dmg) |
 | Windows Vue / Electron 版（x64） | [安装程序](https://github.com/yangpan-dev/ai-video-player/releases/download/v0.3.4/PandaPlayer.Setup.0.3.4.exe) |
 
 两版均显示「熊猫播放器」，分别使用独立设计的图标：原生版为蓝紫立体熊猫，Vue 版为青绿几何熊猫；两者均含 AI 神经节点、视频屏幕及播放三角。主界面保留视频、列表、播放控制和 AI 字幕入口；亮度、精简播放和全屏位于同一排控制栏。模型管理、识别模式、字幕字号 / 位置 / 时间偏移、自动下一集和缓存清理统一放到设置（`⌘ / Ctrl + ,`）。旧版模型、列表和观看进度保留原路径，升级无需重新下载模型。
@@ -162,6 +162,7 @@ pnpm dev
 - 点击「导入字幕」或拖入 SRT/VTT 文件；视频同目录的同名字幕会自动加载。外部字幕保留全部文本行，支持 UTF-8、UTF-16 和常见中文编码。
 - 列表支持搜索、按名称自然排序（例如第 2 集排在第 10 集之前）。控制条提供上一集／下一集，在设置中可开启「播完自动播放下一集」。
 - 播放控制栏中的倍速、亮度、精简播放和全屏按钮位于同一排；倍速按钮直接显示当前速度，点开可选 0.5×–2×，选择后即时生效并提示；点击亮度可直接调节并恢复原始亮度。
+- 鼠标悬停在进度条上（或拖动时），指针上方会显示该处对应的时间，方便精确跳转；悬停期间底栏不会自动收起。
 - 底栏不会挡画面：鼠标移入才出现，鼠标离开播放区立即隐藏，空闲约 2.6 秒后自动收起，进入全屏时先清空控制栏与光标，移动鼠标再唤出。正在调节亮度或选择倍速时不会误隐藏。
 - AI 翻译拦截模型说明、分析和开场白，单独重试对应字幕；重试仍失败时保留原文，已保存的 AI 字幕加载时也会隐藏这类旧译文。
 - 快捷键：空格播放／暂停，← → 跳转 5 秒，Shift + ← → 跳转 30 秒，↑ ↓ 音量，F 全屏，V 静音，P / N 上下集，⌘ / Ctrl + O 打开视频，[ / ] 调整字幕时间，M 精简模式。

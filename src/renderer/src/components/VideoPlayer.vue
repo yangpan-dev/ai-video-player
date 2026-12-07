@@ -32,6 +32,8 @@ const emit = defineEmits<{
 
 const videoEl = ref<HTMLVideoElement | null>(null)
 const seekBarEl = ref<HTMLDivElement | null>(null)
+/** 鼠标在进度条上的相对位置（0–1），用于悬停时显示该处时间 */
+const hoverFrac = ref<number | null>(null)
 const playerEl = ref<HTMLDivElement | null>(null)
 
 const currentTime = ref(0)
@@ -240,8 +242,8 @@ function pokeControls(): void {
   controlsVisible.value = true
   if (hideTimer) clearTimeout(hideTimer)
   hideTimer = setTimeout(() => {
-    // 设置面板或底栏弹出菜单还开着时不要隐藏
-    if (!props.settingsOpen && !brightnessOpen.value && !speedOpen.value) controlsVisible.value = false
+    // 设置面板、底栏弹出菜单或进度条悬停时间气泡还开着时不要隐藏
+    if (!props.settingsOpen && !brightnessOpen.value && !speedOpen.value && hoverFrac.value === null) controlsVisible.value = false
   }, 2600)
 }
 
@@ -275,6 +277,7 @@ function onPlayerMouseLeave(): void {
   speedOpen.value = false
   controlsVisible.value = false
   minimalBarVisible.value = false
+  hoverFrac.value = null
 }
 
 // ---- 进度条拖拽 ----
@@ -285,13 +288,31 @@ function onSeekDown(e: PointerEvent): void {
   doSeek(e)
 }
 function onSeekMove(e: PointerEvent): void {
+  updateHover(e)
   if (seeking) doSeek(e)
 }
 function onSeekUp(e: PointerEvent): void {
   if (seeking) {
     seeking = false
     seekBarEl.value?.releasePointerCapture(e.pointerId)
+    // 拖到进度条外松手时，鼠标已不在进度条上，收起时间气泡
+    if (!(e.currentTarget as HTMLElement | null)?.matches(':hover')) hoverFrac.value = null
+    pokeControls()
   }
+}
+function onSeekLeave(): void {
+  if (seeking) return
+  hoverFrac.value = null
+  pokeControls()
+}
+function updateHover(e: PointerEvent): void {
+  const el = seekBarEl.value
+  if (!el || !(duration.value > 0)) {
+    hoverFrac.value = null
+    return
+  }
+  const rect = el.getBoundingClientRect()
+  hoverFrac.value = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
 }
 function doSeek(e: PointerEvent): void {
   const el = seekBarEl.value
@@ -467,10 +488,21 @@ onBeforeUnmount(() => {
       <div
         ref="seekBarEl"
         class="seek"
+        :class="{ hovering: hoverFrac !== null }"
         @pointerdown="onSeekDown"
         @pointermove="onSeekMove"
         @pointerup="onSeekUp"
+        @pointerenter="updateHover"
+        @pointerleave="onSeekLeave"
       >
+        <div
+          v-if="hoverFrac !== null && duration > 0"
+          class="seek-tooltip"
+          :class="{ 'edge-left': hoverFrac < 0.06, 'edge-right': hoverFrac > 0.94 }"
+          :style="{ left: hoverFrac * 100 + '%' }"
+        >
+          {{ fmtTime(hoverFrac * duration) }}
+        </div>
         <div class="seek-track">
           <div class="seek-fill" :style="{ width: progress + '%' }"></div>
           <div class="seek-thumb" :style="{ left: progress + '%' }"></div>
@@ -744,11 +776,32 @@ onBeforeUnmount(() => {
 
 /* ---- 进度条 ---- */
 .seek {
+  position: relative;
   flex: 1;
   padding: 8px 0;
   cursor: pointer;
   touch-action: none;
 }
+/* 鼠标悬停 / 拖动进度条时，显示该位置对应的时间 */
+.seek-tooltip {
+  position: absolute;
+  bottom: calc(100% - 3px);
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(12, 14, 18, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 7;
+}
+.seek-tooltip.edge-left { transform: translateX(-8px); }
+.seek-tooltip.edge-right { transform: translateX(calc(-100% + 8px)); }
 .seek-track {
   position: relative;
   height: 4px;
